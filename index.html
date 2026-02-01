@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Appointment Manager</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useMemo, useEffect } = React;
+
+const Calendar = ({ className = "w-6 h-6" }) => (
+<svg className={className} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+<rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+<line x1="16" y1="2" x2="16" y2="6"></line>
+<line x1="8" y1="2" x2="8" y2="6"></line>
+<line x1="3" y1="10" x2="21" y2="10"></line>
+</svg>
+);
+
+const Clock = ({ className = "w-4 h-4" }) => (
+<svg className={className} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+<circle cx="12" cy="12" r="10"></circle>
+<polyline points="12 6 12 12 16 14"></polyline>
+</svg>
+);
+
+const MapPin = ({ className = "w-4 h-4" }) => (
+<svg className={className} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+<circle cx="12" cy="10" r="3"></circle>
+</svg>
+);
+
+const Phone = ({ className = "w-4 h-4" }) => (
+<svg className={className} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+</svg>
+);
+
+const Plus = ({ className = "w-5 h-5" }) => (
+<svg className={className} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+<line x1="12" y1="5" x2="12" y2="19"></line>
+<line x1="5" y1="12" x2="19" y2="12"></line>
+</svg>
+);
+
+const Search = ({ className = "w-5 h-5" }) => (
+<svg className={className} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+<circle cx="11" cy="11" r="8"></circle>
+<line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+</svg>
+);
+
+const Edit2 = ({ className = "w-5 h-5" }) => (
+<svg className={className} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+<path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+</svg>
+);
+
+const Trash2 = ({ className = "w-5 h-5" }) => (
+<svg className={className} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+<polyline points="3 6 5 6 21 6"></polyline>
+<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+<line x1="10" y1="11" x2="10" y2="17"></line>
+<line x1="14" y1="11" x2="14" y2="17"></line>
+</svg>
+);
+
+const X = ({ className = "w-6 h-6" }) => (
+<svg className={className} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+<line x1="18" y1="6" x2="6" y2="18"></line>
+<line x1="6" y1="6" x2="18" y2="18"></line>
+</svg>
+);
+
+const AppointmentTracker = () => {
+const [appointments, setAppointments] = useState([]);
+const [currentDate, setCurrentDate] = useState(new Date());
+const [showForm, setShowForm] = useState(false);
+const [editingId, setEditingId] = useState(null);
+const [searchTerm, setSearchTerm] = useState('');
+const [formData, setFormData] = useState({
+name: '',
+date: '',
+time: '',
+location: '',
+phone: ''
+});
+
+useEffect(() => {
+const saved = localStorage.getItem('appointments');
+if (saved) {
+try {
+setAppointments(JSON.parse(saved));
+} catch (e) {
+console.error('Error loading appointments');
+}
+}
+}, []);
+
+useEffect(() => {
+localStorage.setItem('appointments', JSON.stringify(appointments));
+}, [appointments]);
+
+const getDaysInMonth = (date) => {
+const year = date.getFullYear();
+const month = date.getMonth();
+const firstDay = new Date(year, month, 1);
+const lastDay = new Date(year, month + 1, 0);
+const daysInMonth = lastDay.getDate();
+const startingDayOfWeek = firstDay.getDay();
+
+return { daysInMonth, startingDayOfWeek, year, month };
+};
+
+const handleSubmit = () => {
+if (!formData.name || !formData.date || !formData.time || !formData.location || !formData.phone) {
+alert('Please fill in all fields');
+return;
+}
+
+if (editingId) {
+setAppointments(appointments.map(apt =>
+apt.id === editingId ? { ...formData, id: editingId } : apt
+));
+setEditingId(null);
+} else {
+setAppointments([...appointments, { ...formData, id: Date.now() }]);
+}
+
+setFormData({ name: '', date: '', time: '', location: '', phone: '' });
+setShowForm(false);
+};
+
+const handleEdit = (appointment) => {
+setFormData(appointment);
+setEditingId(appointment.id);
+setShowForm(true);
+};
+
+const handleDelete = (id) => {
+if (confirm('Are you sure you want to delete this appointment?')) {
+setAppointments(appointments.filter(apt => apt.id !== id));
+}
+};
+
+const handleCancel = () => {
+setFormData({ name: '', date: '', time: '', location: '', phone: '' });
+setEditingId(null);
+setShowForm(false);
+};
+
+const getAppointmentsForDate = (dateStr) => {
+return appointments.filter(apt => apt.date === dateStr);
+};
+
+const filteredAppointments = useMemo(() => {
+if (!searchTerm) return appointments;
+
+const search = searchTerm.toLowerCase();
+return appointments.filter(apt =>
+apt.name.toLowerCase().includes(search) ||
+apt.date.includes(search) ||
+apt.location.toLowerCase().includes(search)
+);
+}, [appointments, searchTerm]);
+
+const { daysInMonth, startingDayOfWeek, year, month } = getDaysInMonth(currentDate);
+const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+'July', 'August', 'September', 'October', 'November', 'December'];
+const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+const previousMonth = () => {
+setCurrentDate(new Date(year, month - 1));
+};
+
+const nextMonth = () => {
+setCurrentDate(new Date(year, month + 1));
+};
+
+const today = new Date();
+const todayStr = today.toISOString().split('T')[0];
+
+return (
+<div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 p-4 md:p-8">
+<div className="max-w-7xl mx-auto">
+<div className="bg-white rounded-2xl shadow-xl p-6 md:p-8 mb-6 border border-gray-100">
+<div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+<div className="flex items-center gap-4">
+<div className="bg-gradient-to-br from-indigo-500 to-purple-600 p-3 rounded-xl shadow-lg">
+<Calendar className="w-8 h-8 text-white" />
+</div>
+<div>
+<h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+Appointment Manager
+</h1>
+<p className="text-gray-500 text-sm mt-1">Organize and track your schedule with ease</p>
+</div>
+</div>
+<button
+onClick={() => setShowForm(true)}
+className="flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-6 py-3 rounded-xl hover:from-indigo-700 hover:to-purple-700 transition shadow-lg hover:shadow-xl transform hover:scale-105"
+>
+<Plus />
+<span className="font-semibold">New Appointment</span>
+</button>
+</div>
+
+<div className="relative">
+<Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400" />
+<input
+type="text"
+placeholder="Search appointments by name, date, or location..."
+value={searchTerm}
+onChange={(e) => setSearchTerm(e.target.value)}
+className="w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition bg-gray-50"
+/>
+</div>
+</div>
+
+{showForm && (
+<div className="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+<div className="bg-white rounded-2xl shadow-2xl p-6 md:p-8 w-full max-w-lg transform transition-all">
+<div className="flex items-center justify-between mb-6">
+<h2 className="text-2xl md:text-3xl font-bold text-gray-800">
+{editingId ? 'Edit Appointment' : 'New Appointment'}
+</h2>
+<button onClick={handleCancel} className="text-gray-400 hover:text-gray-600 transition">
+<X />
+</button>
+</div>
+<div className="space-y-5">
+<div>
+<label className="block text-sm font-semibold text-gray-700 mb-2">Full Name</label>
+<input
+type="text"
+value={formData.name}
+onChange={(e) => setFormData({...formData, name: e.target.value})}
+className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+placeholder="Enter full name"
+/>
+</div>
+<div className="grid grid-cols-2 gap-4">
+<div>
+<label className="block text-sm font-semibold text-gray-700 mb-2">Date</label>
+<input
+type="date"
+value={formData.date}
+onChange={(e) => setFormData({...formData, date: e.target.value})}
+className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+/>
+</div>
+<div>
+<label className="block text-sm font-semibold text-gray-700 mb-2">Time</label>
+<input
+type="time"
+value={formData.time}
+onChange={(e) => setFormData({...formData, time: e.target.value})}
+className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+/>
+</div>
+</div>
+<div>
+<label className="block text-sm font-semibold text-gray-700 mb-2">Location</label>
+<input
+type="text"
+value={formData.location}
+onChange={(e) => setFormData({...formData, location: e.target.value})}
+className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+placeholder="Enter location or address"
+/>
+</div>
+<div>
+<label className="block text-sm font-semibold text-gray-700 mb-2">Phone Number</label>
+<input
+type="tel"
+value={formData.phone}
+onChange={(e) => setFormData({...formData, phone: e.target.value})}
+className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+placeholder="Enter contact number"
+/>
+</div>
+<div className="flex gap-3 pt-4">
+<button
+onClick={handleSubmit}
+className="flex-1 bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-6 py-3 rounded-xl hover:from-indigo-700 hover:to-purple-700 transition font-semibold shadow-lg"
+>
+{editingId ? 'Update' : 'Create'} Appointment
+</button>
+<button
+onClick={handleCancel}
+className="flex-1 bg-gray-100 text-gray-700 px-6 py-3 rounded-xl hover:bg-gray-200 transition font-semibold"
+>
+Cancel
+</button>
+</div>
+</div>
+</div>
+</div>
+)}
+
+<div className="bg-white rounded-2xl shadow-xl p-6 md:p-8 mb-6 border border-gray-100">
+<div className="flex items-center justify-between mb-6">
+<button
+onClick={previousMonth}
+className="px-5 py-2.5 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition font-semibold"
+>
+← Previous
+</button>
+<h2 className="text-2xl md:text-3xl font-bold text-gray-800">
+{monthNames[month]} {year}
+</h2>
+<button
+onClick={nextMonth}
+className="px-5 py-2.5 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition font-semibold"
+>
+Next →
+</button>
+</div>
+
+<div className="grid grid-cols-7 gap-2 md:gap-3">
+{dayNames.map(day => (
+<div key={day} className="text-center font-bold text-gray-500 py-3 text-sm md:text-base">
+{day}
+</div>
+))}
+
+{Array.from({ length: startingDayOfWeek }).map((_, i) => (
+<div key={`empty-${i}`} className="min-h-20 md:min-h-28 bg-gray-50 rounded-xl"></div>
+))}
+
+{Array.from({ length: daysInMonth }).map((_, i) => {
+const day = i + 1;
+const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+const dayAppointments = getAppointmentsForDate(dateStr);
+const isToday = dateStr === todayStr;
+
+return (
+<div
+key={day}
+className={`min-h-20 md:min-h-28 border-2 rounded-xl p-2 transition ${
+isToday
+? 'bg-gradient-to-br from-indigo-50 to-purple-50 border-indigo-400 shadow-md'
+: 'bg-white border-gray-200 hover:border-gray-300 hover:shadow-sm'
+}`}
+>
+<div className={`text-sm font-bold mb-1 ${isToday ? 'text-indigo-600' : 'text-gray-700'}`}>
+{day}
+</div>
+<div className="space-y-1">
+{dayAppointments.map(apt => (
+<div
+key={apt.id}
+className="text-xs bg-gradient-to-r from-indigo-100 to-purple-100 text-indigo-900 px-2 py-1 rounded-lg truncate cursor-pointer hover:from-indigo-200 hover:to-purple-200 transition font-medium"
+title={`${apt.time} - ${apt.name}`}
+>
+{apt.time} {apt.name}
+</div>
+))}
+</div>
+</div>
+);
+})}
+</div>
+</div>
+
+<div className="bg-white rounded-2xl shadow-xl p-6 md:p-8 border border-gray-100">
+<h2 className="text-2xl md:text-3xl font-bold text-gray-800 mb-6">
+{searchTerm ? 'Search Results' : 'Upcoming Appointments'}
+</h2>
+{filteredAppointments.length === 0 ? (
+<div className="text-center py-12">
+<div className="bg-gray-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
+<Calendar className="w-10 h-10 text-gray-400" />
+</div>
+<p className="text-gray-500 text-lg">
+{searchTerm ? 'No appointments found matching your search.' : 'No appointments scheduled yet.'}
+</p>
+<p className="text-gray-400 text-sm mt-2">
+{!searchTerm && 'Click "New Appointment" to get started'}
+</p>
+</div>
+) : (
+<div className="space-y-4">
+{filteredAppointments
+.sort((a, b) => {
+const dateCompare = a.date.localeCompare(b.date);
+if (dateCompare !== 0) return dateCompare;
+return a.time.localeCompare(b.time);
+})
+.map(apt => (
+<div
+key={apt.id}
+className="border-2 border-gray-200 rounded-xl p-5 hover:shadow-lg transition hover:border-indigo-300 bg-gradient-to-r from-white to-gray-50"
+>
+<div className="flex items-start justify-between gap-4">
+<div className="flex-1">
+<h3 className="text-xl font-bold text-gray-900 mb-3">{apt.name}</h3>
+<div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-gray-600">
+<div className="flex items-center gap-3">
+<div className="bg-indigo-100 p-2 rounded-lg">
+<Calendar className="w-4 h-4 text-indigo-600" />
+</div>
+<span className="font-medium">
+{new Date(apt.date + 'T00:00:00').toLocaleDateString('en-US', {
+weekday: 'long',
+year: 'numeric',
+month: 'long',
+day: 'numeric'
+})}
+</span>
+</div>
+<div className="flex items-center gap-3">
+<div className="bg-purple-100 p-2 rounded-lg">
+<Clock className="w-4 h-4 text-purple-600" />
+</div>
+<span className="font-medium">{apt.time}</span>
+</div>
+<div className="flex items-center gap-3">
+<div className="bg-blue-100 p-2 rounded-lg">
+<MapPin className="w-4 h-4 text-blue-600" />
+</div>
+<span className="font-medium">{apt.location}</span>
+</div>
+<div className="flex items-center gap-3">
+<div className="bg-green-100 p-2 rounded-lg">
+<Phone className="w-4 h-4 text-green-600" />
+</div>
+<span className="font-medium">{apt.phone}</span>
+</div>
+</div>
+</div>
+<div className="flex gap-2">
+<button
+onClick={() => handleEdit(apt)}
+className="p-3 text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition"
+title="Edit"
+>
+<Edit2 />
+</button>
+<button
+onClick={() => handleDelete(apt.id)}
+className="p-3 text-red-600 bg-red-50 hover:bg-red-100 rounded-xl transition"
+title="Delete"
+>
+<Trash2 />
+</button>
+</div>
+</div>
+</div>
+))}
+</div>
+)}
+</div>
+</div>
+</div>
+);
+};
+
+ReactDOM.render(<AppointmentTracker />, document.getElementById('root'));
+</script>
+</body>
+</html>
